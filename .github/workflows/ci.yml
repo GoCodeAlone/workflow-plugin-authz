@@ -94,6 +94,18 @@ jobs:
           grep -q -- '--- PASS: TestStoragePostgresIntegrationContract' /tmp/postgres-contract.log
           ! grep -q -- '--- SKIP: TestStoragePostgresIntegrationContract' /tmp/postgres-contract.log
 
+      - name: Require shared Go and YAML authorization contract
+        run: |
+          set -o pipefail
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          GOWORK=off go test ./authz -run '^(TestAuthzDecisionEntrypointContract|TestAuthzDecisionEntrypointContractPostgres|TestRuntimePostgresRestart|TestRuntimeConstructionCancelsBlockedPolicyLoad)$' -v -race -count=1 | tee "$log"
+          for test in TestAuthzDecisionEntrypointContract TestAuthzDecisionEntrypointContractPostgres TestRuntimePostgresRestart TestRuntimeConstructionCancelsBlockedPolicyLoad; do
+            grep -Eq "^=== RUN   ${test}$" "$log"
+            grep -Eq "^--- PASS: ${test} \(" "$log"
+          done
+          ! grep -Eq '^[[:space:]]*--- (SKIP|FAIL):' "$log"
+
       - name: Run tests
         run: |
           go test ./... -v -race
