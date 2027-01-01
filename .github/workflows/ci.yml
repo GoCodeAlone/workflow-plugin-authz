@@ -6,10 +6,8 @@ on:
   pull_request:
     branches: [main]
 
-env:
-  GONOSUMCHECK: github.com/GoCodeAlone/*
-  GONOSUMDB: github.com/GoCodeAlone/*
-  GOPRIVATE: github.com/GoCodeAlone/*
+permissions:
+  contents: read
 
 jobs:
   lint:
@@ -17,14 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26'
           cache: true
-
-      - name: Configure git for private modules
-        run: git config --global url."https://${{ secrets.RELEASES_TOKEN }}@github.com/".insteadOf "https://github.com/"
 
       - name: Resolve dependencies
         run: |
@@ -65,14 +62,13 @@ jobs:
       AUTHZ_TEST_POSTGRES_DSN: postgres://postgres:postgres@localhost:5432/authz_test?sslmode=disable
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26'
           cache: true
-
-      - name: Configure git for private modules
-        run: git config --global url."https://${{ secrets.RELEASES_TOKEN }}@github.com/".insteadOf "https://github.com/"
 
       - name: Resolve dependencies
         run: |
@@ -127,14 +123,13 @@ jobs:
             goarch: arm64
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26'
           cache: true
-
-      - name: Configure git for private modules
-        run: git config --global url."https://${{ secrets.RELEASES_TOKEN }}@github.com/".insteadOf "https://github.com/"
 
       - name: Resolve dependencies
         run: go mod tidy
