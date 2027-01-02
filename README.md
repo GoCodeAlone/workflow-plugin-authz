@@ -4,6 +4,23 @@
 
 RBAC authorization plugin for the [workflow engine](https://github.com/GoCodeAlone/workflow) using [Casbin](https://casbin.org/).
 
+## Release platforms
+
+Published plugin binaries are produced for Linux and macOS (Darwin), each on
+amd64 and arm64. Windows binaries are not produced by the current release
+workflow; earlier manifest entries did not correspond to the supported
+four-platform release artifacts. Download URLs in source are development
+placeholders and are stamped with the exact release tag in packaged manifests.
+
+The release workflow also supports an explicit nonpublishing qualification:
+supply the intended numeric release tag and exact reviewed commit SHA. Only
+the isolated hosted checkout is tagged, and GoReleaser publishes nothing.
+The same pinned wfctl validates the staged manifest, native runtime, and every
+archive member and checksum. A real numeric tag builds a draft only and records
+its exact release ID and asset digests; the existing release coordinator
+independently checks those draft asset bytes before immutable publication. Registry
+notification follows verified immutable publication, not draft creation.
+
 ## Capabilities
 
 | Type | Name |
