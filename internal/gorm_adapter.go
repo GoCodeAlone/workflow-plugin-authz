@@ -355,22 +355,43 @@ func (a *gormAdapter) AddPolicy(sec, ptype string, rule []string) error {
 // When a tenant filter is active the rule is validated to ensure it belongs to
 // the configured tenant before deletion is attempted.
 func (a *gormAdapter) RemovePolicy(sec, ptype string, rule []string) error {
+	if strings.TrimSpace(ptype) == "" || len(rule) == 0 || len(rule) > 6 {
+		return fmt.Errorf("gorm casbin adapter: invalid policy identity")
+	}
 	if err := a.checkTenantScope(rule); err != nil {
 		return err
 	}
 	r := lineToRule(ptype, rule)
-	return a.table().Where(&r).Delete(&casbinRule{}).Error
+	// A struct condition omits zero-valued fields in GORM. All six stored
+	// fields are part of the exact tuple identity, including empty padding.
+	return a.table().Where(map[string]any{
+		"ptype": r.Ptype, "v0": r.V0, "v1": r.V1, "v2": r.V2,
+		"v3": r.V3, "v4": r.V4, "v5": r.V5,
+	}).Delete(&casbinRule{}).Error
 }
 
 // RemoveFilteredPolicy removes policy rules matching the given filter.
 func (a *gormAdapter) RemoveFilteredPolicy(sec, ptype string, fieldIndex int, fieldValues ...string) error {
-	query := a.table().Where("ptype = ?", ptype)
 	fields := []string{"v0", "v1", "v2", "v3", "v4", "v5"}
+	if strings.TrimSpace(ptype) == "" || fieldIndex < 0 || fieldIndex >= len(fields) ||
+		len(fieldValues) == 0 || len(fieldValues) > len(fields)-fieldIndex {
+		return fmt.Errorf("gorm casbin adapter: invalid filtered policy identity")
+	}
+	query := a.table().Where(clause.Eq{Column: clause.Column{Name: "ptype"}, Value: ptype})
+	// Casbin's empty filter fields are wildcards, but a caller may never
+	// widen the configured tenant boundary by omitting that dimension.
+	if a.filterField != "" {
+		query = query.Where(clause.Eq{Column: clause.Column{Name: a.filterField}, Value: a.filterValue})
+	}
 	for i, v := range fieldValues {
-		if v != "" {
-			col := fields[fieldIndex+i]
-			query = query.Where(col+" = ?", v)
+		if v == "" {
+			continue
 		}
+		col := fields[fieldIndex+i]
+		if col == a.filterField && v != a.filterValue {
+			return fmt.Errorf("gorm casbin adapter: policy filter conflicts with tenant scope")
+		}
+		query = query.Where(clause.Eq{Column: clause.Column{Name: col}, Value: v})
 	}
 	return query.Delete(&casbinRule{}).Error
 }
